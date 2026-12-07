@@ -262,8 +262,10 @@ export class GameScene extends Phaser.Scene {
   layout() {
     const H = this.scale.height;
     const extra = Math.max(0, H - 1920);
-    this.cameras.main.setSize(W, H);
-    const s = Math.max(W / this.bg.width, H / this.bg.height);
+    const VW = this.scale.width;
+    this.cameras.main.setSize(VW, H);
+    this.cameras.main.setScroll(-(VW - W) / 2, 0);
+    const s = Math.max(VW / this.bg.width, H / this.bg.height);
     this.bg.setScale(s).setPosition(W / 2, 0);
     for (let i = 0; i < this.eyes.length; i++) { this.eyes[i].x = W / 2 + ((i ? 752 : 332) - 540) * s; this.eyes[i].y = 262 * s; }
     this.topG.y = extra * 0.3;
@@ -532,7 +534,7 @@ export class GameScene extends Phaser.Scene {
   // -------------------------------------------------------------- banners & celebrations
   private async banner(title: string, sub: string, ms: number, color: string[] = ['#ffffff', '#ffe680', '#ff9a1a']) {
     const H = this.scale.height;
-    const dim = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0).setInteractive();
+    const dim = this.add.rectangle(W / 2, H / 2, W * 3, H, 0x000000, 0).setInteractive();
     const rays = this.fx.rays(this.overlay, W / 2, H * 0.45, 14, 900);
     rays.setAlpha(0);
     const t = goldText(this, W / 2, H * 0.43, title, 104, { colors: color }).setScale(0);
@@ -557,7 +559,7 @@ export class GameScene extends Phaser.Scene {
     const dur = this.turbo ? 1500 + lv * 500 : 2500 + lv * 1500;
     this.snd.duckMusic(true);
     this.snd.play(lv >= 2 ? 'jackpot' : 'win_big');
-    const dim = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0).setInteractive();
+    const dim = this.add.rectangle(W / 2, H / 2, W * 3, H, 0x000000, 0).setInteractive();
     this.overlay.add(dim);
     this.tweens.add({ targets: dim, fillAlpha: 0.65, duration: 250 });
     const rays = this.fx.rays(this.overlay, W / 2, H * 0.42, 10 + lv * 4, 1000, lv === 3 ? 0xff80ff : 0xffd060);
@@ -592,7 +594,7 @@ export class GameScene extends Phaser.Scene {
     const lv = tier === 'GRAND' ? 4 : tier === 'MAJOR' ? 3 : tier === 'MINOR' ? 2 : 1;
     const jp = JP_COLORS[tier];
     this.snd.duckMusic(true);
-    const dim = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0).setInteractive();
+    const dim = this.add.rectangle(W / 2, H / 2, W * 3, H, 0x000000, 0).setInteractive();
     this.overlay.add(dim);
     await new Promise<void>((r) => this.tweens.add({ targets: dim, fillAlpha: 0.82, duration: 350, onComplete: () => r() }));
     this.snd.play('jackpot', { volume: 1 }); this.snd.play('lightning');

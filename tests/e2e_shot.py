@@ -10,7 +10,7 @@ def serve():
     socketserver.TCPServer.allow_reuse_address = True
     with socketserver.TCPServer(('127.0.0.1', PORT), h) as s: s.serve_forever()
 threading.Thread(target=serve, daemon=True).start()
-VIEWS = [('m390', 390, 844, 3, True), ('d1280', 1280, 800, 1, False)]
+VIEWS = [('se375', 375, 548, 2, True), ('se375full', 375, 667, 2, True), ('m390', 390, 844, 3, True), ('d1280', 1280, 800, 1, False)]
 async def main(query=''):
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'])
