@@ -107,11 +107,17 @@ export class GameState {
     for (const t of Object.keys(JACKPOTS) as JackpotTier[]) d.growth[t] = Math.min(JACKPOTS[t].cap, d.growth[t] + JACKPOTS[t].growthPerSpin);
     let seed = `${d.masterSeed}:${d.spinIndex}`;
     let result = playSpin(seed, bet, d.growth);
-    if (force) {
-      for (let k = 0; k < 500000 && !matchesForce(result, force); k++) {
-        seed = `${d.masterSeed}:${d.spinIndex}:force-${force}-${k}`;
-        result = playSpin(seed, bet, d.growth);
+    if (force && !matchesForce(result, force)) {
+      // Debug only: scan alternative seeds for a real engine outcome with the feature.
+      // If none is found within the budget, keep the normal spin (never fabricate).
+      const normal = { seed, result };
+      let found = false;
+      for (let k = 0; k < 200000 && !found; k++) {
+        const s2 = `${d.masterSeed}:${d.spinIndex}:force-${force}-${k}`;
+        const r2 = playSpin(s2, bet, d.growth);
+        if (matchesForce(r2, force)) { seed = s2; result = r2; found = true; }
       }
+      if (!found) { seed = normal.seed; result = normal.result; }
     }
     const feat = [result.base.holdWin ? 'H&W' : '', result.base.freeSpinsAwarded ? 'FS' : '', ...result.jackpots.map((j) => j.tier)].filter(Boolean).join(' ');
     d.pending = { seed, bet, win: result.totalWin, growthAfter: result.growthAfter, feat, index: d.spinIndex };

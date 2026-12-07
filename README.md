@@ -45,7 +45,7 @@ npm run build      # production build into dist/
 ```
 Debug: `?seed=abc` fixes the master seed; `?force=holdwin|free|jackpot|grand|bigwin` forces the first spin's feature (found by scanning real seeds). `window.__DF` exposes test hooks.
 
-Browser tests (Playwright, Python): `python3 tests/e2e_shot.py` (screenshots) and `python3 tests/e2e_play.py` (30 tapped spins, rapid taps, forced bonuses, reload mid-spin).
+Browser tests (Playwright, Python, run against `dist/`): `tests/e2e_shot.py` (screenshots), `tests/e2e_play.py` (30 tapped spins with a ledger check, 12 rapid taps, forced Hold & Win / Free Spins / jackpot / big win, reload mid-spin, paytable) and `tests/e2e_extras.py` (daily bonus, settings, menus, demo mode, GRAND sequence, landscape/desktop centering).
 
 ## Layout
 ```
@@ -53,8 +53,8 @@ src/engine   config, seeded RNG, slot math, game state
 src/scenes   Boot (loading, blur/fx textures) and Game
 src/reels    masked reel set with blur + anticipation
 src/symbols  symbol/coin views
-src/bonus    (Hold & Win / Free Spins flows live in GameScene)
-src/jackpots (plaques live in GameScene)
+src/bonus    anticipation rules (Hold & Win / Free Spins presentation lives in GameScene)
+src/jackpots jackpot meter plaques
 src/ui       menus (DOM overlay), text, number formatting
 src/audio    music/SFX buses
 src/fx       particles, lightning, coin shower, fireworks, rays, shake

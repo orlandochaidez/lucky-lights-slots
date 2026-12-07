@@ -8,8 +8,10 @@ import { makeSymbol, JP_COLORS } from '../symbols/SymbolView';
 import { Fx } from '../fx/Fx';
 import { Sound } from '../audio/Sound';
 import { Menus } from '../ui/Menus';
-import { goldText, plainText, applyGradient, FONT } from '../ui/text';
+import { goldText, plainText } from '../ui/text';
 import { short, full } from '../ui/format';
+import { anticipationColumns } from '../bonus/anticipation';
+import { makeJackpotPlaque } from '../jackpots/JackpotPlaque';
 
 const W = 1080;
 const CELL_W = 184, CELL_H = 168;
@@ -118,6 +120,7 @@ export class GameScene extends Phaser.Scene {
     this.input.once('pointerdown', () => this.snd.unlock());
     this.input.keyboard?.on('keydown-SPACE', () => { this.snd.unlock(); this.onSpinPressed(); });
     this.input.on('pointerdown', () => { this.skipFlag = true; if (this.demo && !this.menus.isOpen) this.stopDemo(); });
+    this.input.keyboard?.on('keydown-ESC', () => this.menus.close());
 
     // Recover a spin interrupted by reload / tab kill
     const rec = this.state.recoverPending();
@@ -149,17 +152,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private plaque(tier: JackpotTier, x: number, y: number, width: number): Phaser.GameObjects.Container {
-    const c = this.add.container(x, y);
-    const img = this.add.image(0, 0, `plaque_${tier.toLowerCase()}`); img.setScale(width / img.width);
-    const h = img.displayHeight;
-    const title = goldText(this, 0, -h * 0.5 + 2, tier, tier === 'GRAND' ? 44 : 30, { colors: ['#ffffff', '#ffe680', '#ffb020'] });
-    const val = this.add.text(0, h * 0.06, '0', { fontFamily: FONT, fontSize: `${tier === 'GRAND' ? 46 : 30}px`, color: '#fff', stroke: '#000', strokeThickness: 5 }).setOrigin(0.5).setPadding(2, 2, 2, 2);
-    applyGradient(val, ['#ffffff', '#fff1a0', '#ffbf2a']);
-    const shine = this.add.image(-width / 2, 0, 'fx_ray').setRotation(Math.PI / 2 + 0.3).setScale(0.6, h / 600).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.35);
-    c.add([img, shine, title, val]);
-    this.tweens.add({ targets: shine, x: width / 2, duration: 1800, repeat: -1, repeatDelay: 2200 + Math.random() * 2000, ease: 'Sine.easeInOut' });
-    this.jpTexts.set(tier, val); this.jpPlaques.set(tier, c);
-    return c;
+    const p = makeJackpotPlaque(this, tier, x, y, width);
+    this.jpTexts.set(tier, p.value); this.jpPlaques.set(tier, p.container);
+    return p.container;
   }
 
   private buildTop() {
@@ -358,10 +353,12 @@ export class GameScene extends Phaser.Scene {
     this.autoText.setText(this.autoLeft > 0 ? `STOP\n${this.autoLeft === Infinity ? '∞' : this.autoLeft}` : 'AUTO').setFontSize(this.autoLeft > 0 ? 30 : 34);
     this.spinArrow.setText(this.busy ? (this.reelsSpinning ? 'STOP' : '•••') : 'SPIN');
   }
+  private balTween?: Phaser.Tweens.Tween;
   private animateBalance(to: number, ms = 600) {
     const from = this.shownBalance; this.shownBalance = to;
     const o = { v: from };
-    this.tweens.add({ targets: o, v: to, duration: ms, ease: 'Cubic.easeOut', onUpdate: () => this.balanceText.setText(full(o.v)), onComplete: () => this.balanceText.setText(full(to)) });
+    this.balTween?.stop();
+    this.balTween = this.tweens.add({ targets: o, v: to, duration: ms, ease: 'Cubic.easeOut', onUpdate: () => this.balanceText.setText(full(o.v)), onComplete: () => this.balanceText.setText(full(to)) });
   }
   private setWin(v: number, animate = true, ms = 700): Promise<void> {
     const from = this.shownWin; this.shownWin = v;
@@ -450,14 +447,14 @@ export class GameScene extends Phaser.Scene {
       if (result && result.base.lineWins.length && !result.freeSpins.length && !result.base.holdWin) this.startIdleLines(result.base);
     }
     if (this.demo && this.demo.saved && (this.demo as any).exit) { this.finishDemo(); return; }
-    if (this.autoLeft > 0 || this.demo) this.time.delayedCall(this.turbo ? 150 : 400, () => this.runSpin());
+    if (this.autoLeft > 0 || this.demo) this.time.delayedCall(this.turbo ? 150 : 400, () => { if ((this.autoLeft > 0 || this.demo) && !this.busy) this.runSpin(); });
   }
 
   /** Spin the reels to an outcome and present its line/scatter wins. */
   private async playOutcome(o: SpinOutcome, r: SpinResult, inFree: boolean) {
     this.reelsSpinning = true; this.refreshButtons();
     this.snd.play('spin'); this.snd.loop('reel_loop', true);
-    const ant = this.anticipation(o);
+    const ant = anticipationColumns(o.grid);
     let coinsSoFar = 0, scatSoFar = 0;
     await this.reels.spin(o.grid, {
       turbo: this.turbo,
@@ -504,19 +501,6 @@ export class GameScene extends Phaser.Scene {
       this.snd.play('bonus_trigger'); this.fx.flash(250);
       await this.banner(`+${o.freeSpinsAwarded} FREE SPINS`, 'RETRIGGER!', 1600);
     }
-  }
-
-  private anticipation(o: SpinOutcome): boolean[] {
-    const out: boolean[] = [];
-    let sc = 0, coins = 0;
-    for (let c = 0; c < GRID.cols; c++) {
-      const scNeed = sc >= FREE_SPINS.triggerScatters - 1 && sc < FREE_SPINS.triggerScatters;
-      const coinNeed = coins >= HOLD_WIN.triggerCoins - 2 && coins < HOLD_WIN.triggerCoins && coins + (GRID.cols - c) * GRID.rows >= HOLD_WIN.triggerCoins;
-      out.push(c >= 2 && (scNeed || coinNeed));
-      sc += o.grid[c].filter((x) => x.sym === 'DRAGON').length;
-      coins += o.grid[c].filter((x) => x.sym === 'COIN').length;
-    }
-    return out;
   }
 
   private drawLines(lines: number[], alpha = 1) {
@@ -579,11 +563,12 @@ export class GameScene extends Phaser.Scene {
     const rays = this.fx.rays(this.overlay, W / 2, H * 0.42, 10 + lv * 4, 1000, lv === 3 ? 0xff80ff : 0xffd060);
     const colors = lv === 3 ? ['#ffffff', '#ffb0ff', '#c040ff'] : lv === 2 ? ['#ffffff', '#a8ffef', '#20c8a0'] : ['#ffffff', '#ffe680', '#ff9a1a'];
     const title = goldText(this, W / 2, H * 0.36, `${tier} WIN`, 150, { colors }).setScale(0);
-    const amt = goldText(this, W / 2, H * 0.36 + 190, '0', 110);
+    const amt = goldText(this, W / 2, H * 0.36 + 215, '0', 110);
     this.overlay.add([title, amt]);
     this.tweens.add({ targets: title, scale: 1, duration: 600, ease: 'Back.easeOut' });
     this.tweens.add({ targets: title, angle: { from: -3, to: 3 }, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.fx.coinShower(30 + lv * 40, dur);
+    this.fx.coinsInto(this.overlay, this.overlay.getIndex(rays) + 1);
+    this.fx.coinShower(25 + lv * 30, dur);
     this.fx.shake(300 + lv * 150, 0.006 * lv); this.fx.zoomPunch(1.02 + lv * 0.02);
     const fw = this.time.addEvent({ delay: 700 - lv * 120, loop: true, callback: () => this.fx.fireworks(150 + Math.random() * 780, H * (0.2 + Math.random() * 0.4), 30 + lv * 10) });
     const conf = lv >= 2 ? this.fx.confetti(W, dur / 1000) : null;
@@ -595,6 +580,7 @@ export class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: amt, scale: 1.2, duration: 160, yoyo: true });
     await this.waitOrTap(this.autoLeft || this.demo ? 900 : 1600);
     fw.remove(); conf?.remove(); this.fx.stopShower();
+    this.time.delayedCall(1500, () => this.fx.coinsInto(null));
     this.tweens.add({ targets: [title, amt, rays, dim], alpha: 0, duration: 300, onComplete: () => { title.destroy(); amt.destroy(); rays.destroy(); dim.destroy(); } });
     this.snd.duckMusic(false);
     await this.wait(320);
@@ -621,7 +607,8 @@ export class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: coin, angle: 360, duration: 6000, repeat: -1 });
     this.tweens.add({ targets: title, scale: 1, alpha: 1, duration: 450, ease: 'Cubic.easeIn', delay: 150, onComplete: () => { this.fx.shake(500, 0.02); this.fx.zoomPunch(1.08, 300); this.fx.fireworks(W / 2, H * 0.4, 80); } });
     this.tweens.add({ targets: sub, alpha: 1, y: H * 0.4 - 170, duration: 400, delay: 500 });
-    this.fx.coinShower(40 + lv * 35, 2500 + lv * 1500);
+    this.fx.coinsInto(this.overlay, this.overlay.getIndex(rays) + 1); // coins fall behind the title
+    this.fx.coinShower(25 + lv * 18, 2500 + lv * 1500);
     const bolts = this.time.addEvent({ delay: 380 - lv * 50, loop: true, callback: () => {
       const a = Math.random() * Math.PI * 2; const r = 420 + Math.random() * 200;
       this.fx.lightning(this.overlay, W / 2, H * 0.4, W / 2 + Math.cos(a) * r, H * 0.4 + Math.sin(a) * r, jp.tint === 0xff3030 ? 0xffb0a0 : 0x9fe8ff, 6);
@@ -638,6 +625,7 @@ export class GameScene extends Phaser.Scene {
     this.overlay.add(tap); this.tweens.add({ targets: tap, alpha: 1, duration: 300, yoyo: true, repeat: -1, hold: 400 });
     await this.waitOrTap(this.autoLeft || this.demo ? 1500 : 6000);
     bolts.remove(); fw.remove(); conf.remove(); this.fx.stopShower();
+    this.time.delayedCall(1500, () => this.fx.coinsInto(null));
     const plq = this.jpPlaques.get(tier)!;
     this.tweens.add({ targets: plq, scale: 1.15, duration: 200, yoyo: true, repeat: 2 });
     this.tweens.add({ targets: [coin, title, sub, amt, rays, dim, tap], alpha: 0, duration: 450, onComplete: () => [coin, title, sub, amt, rays, dim, tap].forEach((x) => x.destroy()) });
@@ -697,6 +685,14 @@ export class GameScene extends Phaser.Scene {
       this.hwLayer.add(t); empties.set(`${c},${r}`, t);
     }
     hw.initial.forEach((pc) => lock(pc, false));
+    const arcs = this.time.addEvent({ delay: this.fx.lowFx ? 900 : 380, loop: true, callback: () => {
+      const list = [...cellObjs.values()];
+      if (list.length < 2) return;
+      const a = list[(Math.random() * list.length) | 0].pc, b2 = list[(Math.random() * list.length) | 0].pc;
+      if (a === b2) return;
+      const pa = this.reels.cellWorld(a.col, a.row), pb = this.reels.cellWorld(b2.col, b2.row);
+      this.fx.lightning(this.fxTop, pa.x, pa.y, pb.x, pb.y, 0x9fe8ff, 4);
+    } });
     await this.wait(500);
     let respins = HOLD_WIN.respins;
     for (const step of hw.steps) {
@@ -724,6 +720,7 @@ export class GameScene extends Phaser.Scene {
       await this.wait(this.turbo ? 250 : 500);
     }
     // collect
+    arcs.remove();
     this.featureSub.setText(hw.full ? 'FULL SCREEN!' : 'COLLECT!');
     if (hw.full) { this.snd.play('bonus_trigger'); this.fx.flash(400, 255, 80, 80); this.fx.shake(600, 0.02); await this.wait(900); }
     await this.wait(400);
@@ -800,11 +797,11 @@ export class GameScene extends Phaser.Scene {
     this.demo = { saved: this.state };
     this.state = new GameState(new MemoryKV(), 'demo-' + Date.now().toString(36));
     this.state.data.settings = { ...this.demo.saved.data.settings };
-    this.state.setBetIndex(2);
+    this.state.setBetIndex(2); this.balTween?.stop();
     this.shownBalance = this.state.balance; this.shownWin = 0; this.setWin(0, false);
     this.refreshAll();
     this.menus.toast('DEMO MODE · tap anywhere to exit', 2500);
-    this.time.delayedCall(800, () => { this.skipFlag = false; this.runSpin(); });
+    this.time.delayedCall(800, () => { this.skipFlag = false; if (this.demo) this.runSpin(); });
   }
   private stopDemo() {
     if (!this.demo) return;
@@ -813,7 +810,7 @@ export class GameScene extends Phaser.Scene {
   }
   private finishDemo() {
     if (!this.demo) return;
-    this.state = this.demo.saved; this.demo = null; this.autoLeft = 0;
+    this.state = this.demo.saved; this.demo = null; this.autoLeft = 0; this.balTween?.stop();
     this.shownBalance = this.state.balance; this.setWin(0, false);
     this.reels.setGrid(this.lastGrid ?? this.introGrid());
     this.refreshAll(); this.menus.toast('Demo ended');
@@ -827,6 +824,7 @@ export class GameScene extends Phaser.Scene {
       get spins() { return self.spinCount; },
       get balance() { return self.state.balance; },
       get shownBalance() { return self.shownBalance; },
+      get balanceText() { return self.balanceText.text; },
       get bet() { return self.state.bet; },
       get pending() { return self.state.data.pending; },
       get errors() { return self.errors; },
@@ -838,6 +836,9 @@ export class GameScene extends Phaser.Scene {
       skip() { self.skipFlag = true; },
       press() { self.onSpinPressed(); },
       menus: () => self.menus,
+      /** Visual preview of a jackpot celebration (no coins are paid). */
+      previewJackpot(tier: JackpotTier) { if (self.busy) return; self.busy = true; self.refreshButtons(); self.jackpotSequence(tier, self.state.jackpot(tier)).finally(() => { self.busy = false; self.refreshButtons(); }); },
+      get phase() { return self.overlay.list.length ? 'overlay' : 'idle'; },
       countScatters,
     };
   }

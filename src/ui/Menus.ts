@@ -7,6 +7,7 @@ const CSS = `
 #dfui{position:absolute;inset:0;pointer-events:none;z-index:10;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #dfui .scrim{position:absolute;inset:0;background:rgba(10,0,2,.72);pointer-events:auto;display:flex;align-items:center;justify-content:center;animation:dffade .18s ease-out}
 @keyframes dffade{from{opacity:0}to{opacity:1}}
+@keyframes dftoast{from{transform:translateX(-50%) scale(.9);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
 @keyframes dfpop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
 #dfui .panel{position:relative;width:min(92vw,560px);max-height:min(84vh,900px);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;
  background:linear-gradient(180deg,#5a0b10,#2a0306 60%,#1d0204);border:3px solid #e0a83a;border-radius:22px;box-shadow:0 0 0 2px #5a3000 inset,0 0 40px rgba(255,180,60,.35),0 20px 60px #000;
@@ -40,7 +41,7 @@ const CSS = `
 #dfui .ach{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;margin:6px 0;background:rgba(0,0,0,.3)}#dfui .ach.got{background:linear-gradient(90deg,rgba(255,200,60,.25),rgba(0,0,0,.3));border:1px solid #e0a83a}
 #dfui .ach .ic{font-size:26px;width:34px;text-align:center}#dfui .ach small{display:block;color:#e9c99a}
 #dfui .autopick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}#dfui .autopick button{padding:18px;font:900 26px "Arial Black",system-ui;border-radius:16px;border:3px solid #e0a83a;background:linear-gradient(#2fbf55,#0d6a26);color:#fff;text-shadow:0 2px 0 #063;cursor:pointer}
-#dfui .toast{position:absolute;left:50%;top:14%;transform:translateX(-50%);padding:12px 20px;border-radius:16px;background:linear-gradient(#7a1015,#3a0508);border:2px solid #e0a83a;color:#ffe9b8;font:800 16px system-ui;box-shadow:0 8px 30px #000;animation:dfpop .2s ease-out;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#dfui .toast{position:absolute;left:50%;top:14%;transform:translateX(-50%);padding:12px 20px;border-radius:16px;background:linear-gradient(#7a1015,#3a0508);border:2px solid #e0a83a;color:#ffe9b8;font:800 16px system-ui;box-shadow:0 8px 30px #000;animation:dftoast .2s ease-out;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 `;
 
 export interface MenuHooks {

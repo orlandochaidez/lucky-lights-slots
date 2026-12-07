@@ -6,6 +6,7 @@ const IMAGES = [
   'plaque_grand', 'plaque_major', 'plaque_minor', 'plaque_mini',
   'sym_wild', 'sym_dragon', 'sym_ingot', 'sym_koi', 'sym_envelope', 'sym_lantern', 'sym_A', 'sym_K', 'sym_Q', 'sym_J', 'sym_10',
 ];
+const LOOPS = ['music', 'reel_loop'];
 export const SOUNDS = ['music', 'spin', 'reel_loop', 'reel_stop', 'coin_land', 'coin_collect', 'win_small', 'win_big', 'jackpot', 'bonus_trigger', 'lightning'];
 
 export class BootScene extends Phaser.Scene {
@@ -15,7 +16,7 @@ export class BootScene extends Phaser.Scene {
     this.load.on('progress', (p: number) => { if (bar) bar.style.width = `${15 + p * 85}%`; });
     this.load.setPath('assets/');
     for (const k of IMAGES) this.load.image(k, `${k}.webp`);
-    for (const k of SOUNDS) this.load.audio(k, [`audio/${k}.mp3`]);
+    for (const k of SOUNDS) this.load.audio(k, LOOPS.includes(k) ? [`audio/${k}.ogg`, `audio/${k}.mp3`] : [`audio/${k}.mp3`]);
   }
   create() {
     this.makeBlurTextures();

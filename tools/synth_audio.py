@@ -48,6 +48,7 @@ def save(name,x,stereo=False,br='96k'):
     p=f'/tmp/{name}.wav'
     with wave.open(p,'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
     subprocess.run(['ffmpeg','-y','-loglevel','error','-i',p,'-codec:a','libmp3lame','-b:a',br,f'{OUT}/{name}.mp3'],check=True)
+    if name in ('music','reel_loop'): subprocess.run(['ffmpeg','-y','-loglevel','error','-i',p,'-codec:a','libvorbis','-q:a','4',f'{OUT}/{name}.ogg'],check=True)
 # pentatonic: D major pentatonic-ish (gong mode) D E F# A B
 def nf(m): return 440*2**((m-69)/12)
 PENT=[62,64,66,69,71,74,76,78,81,83]

@@ -201,3 +201,20 @@ describe('storage', () => {
     const f = freshSave('s'); expect(f.balance).toBe(10_000_000); expect(BETS[f.betIndex]).toBe(100_000);
   });
 });
+
+import { anticipationColumns } from '../src/bonus/anticipation';
+describe('anticipation', () => {
+  const g = (cols: string[][]) => cols.map((c) => c.map((sym) => ({ sym } as Cell)));
+  it('flags later reels when one scatter short', () => {
+    const grid = g([['DRAGON', 'A', 'K', 'Q'], ['DRAGON', 'A', 'K', 'Q'], ['J', 'A', 'K', 'Q'], ['J', 'A', 'K', 'Q'], ['J', 'A', 'K', 'Q']]);
+    expect(anticipationColumns(grid as any)).toEqual([false, false, true, true, true]);
+  });
+  it('flags when 4-5 coins landed', () => {
+    const grid = g([['COIN', 'COIN', 'K', 'Q'], ['COIN', 'COIN', 'K', 'Q'], ['J', 'A', 'K', 'Q'], ['J', 'A', 'K', 'Q'], ['J', 'A', 'K', 'Q']]);
+    expect(anticipationColumns(grid as any)).toEqual([false, false, true, true, true]);
+  });
+  it('quiet grid has no anticipation', () => {
+    const grid = g([['A', 'K', 'K', 'Q'], ['J', 'A', 'K', 'Q'], ['J', 'A', 'K', 'Q'], ['J', 'A', 'K', 'Q'], ['J', 'A', 'K', 'Q']]);
+    expect(anticipationColumns(grid as any)).toEqual([false, false, false, false, false]);
+  });
+});

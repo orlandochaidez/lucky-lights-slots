@@ -6,7 +6,7 @@ interface PoolCoin { img: Phaser.GameObjects.Image; vx: number; vy: number; spin
 export class Fx {
   lowFx = false;
   private coins: PoolCoin[] = [];
-  private coinLayer: Phaser.GameObjects.Container;
+  readonly coinLayer: Phaser.GameObjects.Container;
   private sparkEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
   private fireEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
   private confettiEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -68,6 +68,12 @@ export class Fx {
     this.showerUntil = this.scene.time.now + ms;
   }
   stopShower() { this.showerUntil = 0; }
+  /** Move the coin shower into another container (e.g. between a dim layer and a title), or back to the top layer. */
+  coinsInto(parent: Phaser.GameObjects.Container | null, index?: number) {
+    const target = parent ?? this.top;
+    (this.coinLayer.parentContainer as Phaser.GameObjects.Container | null)?.remove(this.coinLayer);
+    if (index === undefined) target.add(this.coinLayer); else target.addAt(this.coinLayer, index);
+  }
 
   burstCoins(x: number, y: number, n: number) {
     for (let i = 0; i < (this.lowFx ? Math.ceil(n / 3) : n); i++) {
@@ -86,7 +92,7 @@ export class Fx {
       c = { img, vx: 0, vy: 0, spin: 0, phase: 0, active: false, scale: 0.4 };
       this.coins.push(c);
     }
-    c.active = true; c.vx = vx; c.vy = vy; c.spin = 6 + Math.random() * 10; c.phase = Math.random() * 6; c.scale = 0.28 + Math.random() * 0.22;
+    c.active = true; c.vx = vx; c.vy = vy; c.spin = 6 + Math.random() * 10; c.phase = Math.random() * 6; c.scale = 0.22 + Math.random() * 0.2;
     c.img.setPosition(x, y).setVisible(true).setAlpha(1).setRotation(Math.random() * 0.6 - 0.3);
   }
 
@@ -176,7 +182,7 @@ export class Fx {
   rays(layer: Phaser.GameObjects.Container, x: number, y: number, count = 12, length = 900, tint = 0xffd060): Phaser.GameObjects.Container {
     const c = this.scene.add.container(x, y);
     for (let i = 0; i < count; i++) {
-      const r = this.scene.add.image(0, 0, 'fx_ray').setOrigin(0.5, 1).setRotation((i / count) * Math.PI * 2).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55);
+      const r = this.scene.add.image(0, 0, 'fx_ray').setOrigin(0.5, 1).setRotation((i / count) * Math.PI * 2).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.32);
       r.setScale(1.2, length / 1024);
       c.add(r);
     }

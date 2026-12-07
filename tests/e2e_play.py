@@ -66,6 +66,9 @@ async def main():
         n = await pg.evaluate('window.__DF.spins')
         ok('30 tapped spins completed', n == 30, f'spins={n}, wins={wins}')
         ok('ledger: each spin = -bet once, +win once', ledger_ok)
+        await pg.wait_for_timeout(1200)
+        bt = await pg.evaluate('window.__DF.balanceText'); bal = await pg.evaluate('window.__DF.balance')
+        ok('balance display matches ledger', bt == f'{bal:,}', bt)
         # ---- rapid taps: only one deduction
         before = await pg.evaluate('window.__DF.balance')
         for _ in range(12): await tap(pg, 540, sy); await pg.wait_for_timeout(15)
