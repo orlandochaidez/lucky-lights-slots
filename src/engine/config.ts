@@ -100,16 +100,16 @@ export const COIN_CASH_TIERS: { mult: number; weight: number }[] = [
   { mult: 20000 / 128, weight: 0.2 },
 ];
 // Jackpot coins (weights on the same scale as COIN_CASH_TIERS). GRAND coins
-// only appear during Hold & Win respins; filling all 20 cells also awards GRAND.
-export const COIN_JACKPOT_WEIGHTS_BASE: Record<JackpotTier, number> = { MINI: 16, MINOR: 4, MAJOR: 0.6, GRAND: 0 };
-export const COIN_JACKPOT_WEIGHTS_BONUS: Record<JackpotTier, number> = { MINI: 16, MINOR: 4, MAJOR: 0.6, GRAND: 0.1 };
+// boosted so GRAND hits about 1 in 206 spins (user request); filling all 20 cells also awards GRAND.
+export const COIN_JACKPOT_WEIGHTS_BASE: Record<JackpotTier, number> = { MINI: 16, MINOR: 4, MAJOR: 0.6, GRAND: 20 };
+export const COIN_JACKPOT_WEIGHTS_BONUS: Record<JackpotTier, number> = { MINI: 16, MINOR: 4, MAJOR: 0.6, GRAND: 60 };
 
 // Jackpot seeds as multiples of total bet, plus progressive growth.
 export const JACKPOTS: Record<JackpotTier, { seedMult: number; growthPerSpin: number; cap: number }> = {
   MINI: { seedMult: 10, growthPerSpin: 0.0008, cap: 0.5 },
   MINOR: { seedMult: 25, growthPerSpin: 0.0006, cap: 0.5 },
   MAJOR: { seedMult: 100, growthPerSpin: 0.0004, cap: 0.5 },
-  GRAND: { seedMult: 1000, growthPerSpin: 0.0002, cap: 0.5 },
+  GRAND: { seedMult: 300, growthPerSpin: 0.0002, cap: 0.5 },
 };
 // Purely cosmetic-feeling but real: meters also creep up over time (fraction of seed per second).
 export const JACKPOT_GROWTH_PER_SECOND = 0.00004;
@@ -146,7 +146,7 @@ export const LINES = PAYLINES.length;
 // Measured with `npm run sim` (1,000,000 base spins, seed "sim-v1"). See README.
 export const MEASURED = {
   spins: 1_000_000,
-  rtp: 1.0364,            // 103.6% (seed "sim-v1"; seeds alt-a/b/c gave 102.7%, 102.9%, 103.1%)
+  rtp: 2.5426,            // 254% (GRAND boosted on request 2026-12-06: about 1 in 206 spins)
   hitRate: 0.4302,        // 43.0% of spins pay something
   holdWinFrequency: 14.77, // Hold & Win once every 14.8 spins
   freeSpinFrequency: 115.8, // Free Spins once every 116 spins
