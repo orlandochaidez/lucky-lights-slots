@@ -1,4 +1,4 @@
-# Lucky Lights Slots
+# Dragon Fortune (Lucky Lights Slots)
 
 A just-for-fun neon slot machine. Play coins only, no real money.
 
